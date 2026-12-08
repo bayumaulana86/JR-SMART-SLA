@@ -42,9 +42,10 @@ Catatan: `scikit-learn` harus 1.6.1 karena model dilatih di Colab dengan versi i
 
 ## Ringkasan data dan hasil (data sintetis)
 
-- Dataset dummy: 47.049 baris, seed tetap, 31 kolom; sinyal yang ditanam dan data kotor didokumentasikan di notebook 01. Setelah cleaning tersisa 40.282 berkas (33.305 selesai dibayar, 6.977 outstanding).
+- Dataset dummy: 47.049 baris, seed tetap, 31 kolom; sinyal yang ditanam dan data kotor didokumentasikan di notebook 01. Setelah cleaning tersisa 40.246 berkas (33.305 selesai dibayar, 6.941 outstanding).
 - Kelas positif `langgar_sla`: 14,5% dari berkas selesai (rentang tugas 5-15%).
 - Klasifikasi pada data uji (PR-AUC, tanpa model 0,145): Titik 1 Gradient Boosting 0,803 vs Logistic Regression 0,802; Titik 2 0,816 vs 0,811.
+- Kategori risiko per titik: Tinggi = probabilitas ≥ threshold F2; Sedang = probabilitas ≥ batas dengan recall out-of-fold 90%; Rendah = di bawahnya. Keduanya dihitung di notebook 04 dari prediksi out-of-fold data latih dan disimpan di `models/JR_SMART_SLA_Model_Config.json`; dashboard hanya membaca. Probabilitas dibulatkan 2 desimal sebelum dikategorikan.
 - Regresi `durasi_total_hk` (MAE, tebak median 7,2 HK): Titik 1 3,95 HK; Titik 2 3,76 HK (Gradient Boosting).
 - Angka ini hanya menunjukkan model menemukan pola yang ditanam generator, terutama lama penagihan RS, dan bukan kinerja operasional.
 

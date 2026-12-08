@@ -13,6 +13,18 @@ ROOT = Path(__file__).parent
 DATA, MODELS = ROOT / "data", ROOT / "models"
 PRE = "JR_SMART_SLA_"
 
+
+def kategori_dari_skor(prob, titik, cfg):
+    """Kategori risiko dari probabilitas model. Probabilitas dibulatkan 2 desimal (persen) lalu dibandingkan dengan batas
+    Tinggi (F2) dan batas Sedang (recall out-of-fold 90%) per titik, keduanya dihitung di notebook 04 dan disimpan di Model_Config.json."""
+    tinggi = {int(k): round(v * 100, 2) for k, v in cfg["threshold"].items()}
+    sedang = {int(k): round(v * 100, 2) for k, v in cfg["threshold_sedang"].items()}
+    p = np.round(np.asarray(prob, dtype=float) * 100, 2)
+    t = pd.Series(titik).map(tinggi).to_numpy(dtype=float)
+    s = pd.Series(titik).map(sedang).to_numpy(dtype=float)
+    kat = np.select([p >= t, p >= s], ["Tinggi", "Sedang"], "Rendah")
+    return np.where(np.isnan(p) | np.isnan(t), "Belum dinilai", kat)
+
 # ------------------------------------------------------------------ palet (biru korporat + status)
 BIRU = "#1E6FD9"; BIRU_TUA = "#0B3C8C"; BIRU_MUDA = "#E8F1FD"; NAVY = "#1B2A4A"; ABU = "#8A94A6"
 MERAH = "#D64545"; ORANYE = "#F29F05"; HIJAU = "#2FA66A"; UNGU = "#7A5AF8"
@@ -164,6 +176,8 @@ def muat_dasar():
                       usecols=["no_berkas", "kategori_cidera", "jumlah_tindak_lanjut", "total_absah", "tgl_surat_jaminan",
                                "tgl_pengajuan", "invoice_date"])
     out = skor.merge(ext, on="no_berkas", how="left")
+    cfg_ = json.load(open(MODELS / f"{PRE}Model_Config.json"))
+    out["kategori_risiko"] = kategori_dari_skor(out.prob_langgar.values, out.titik.values, cfg_)   # satu sumber: probabilitas + batas dari notebook 04
     out["rs_nama"] = out.rs_nama.fillna("(nama RS tidak tercatat)")
     out["wilayah"] = out.bayar_wilayah.str.replace("KANTOR WILAYAH ", "", regex=False)
     snap = np.datetime64(par["tanggal_data"])
@@ -254,6 +268,7 @@ def siapkan_out():
 OUT = siapkan_out()
 CFG, CLF, REG = muat_model()
 TH = {int(k): v for k, v in CFG["threshold"].items()}
+TH_S = {int(k): v for k, v in CFG["threshold_sedang"].items()}
 
 
 # ------------------------------------------------------------------ filter bersama

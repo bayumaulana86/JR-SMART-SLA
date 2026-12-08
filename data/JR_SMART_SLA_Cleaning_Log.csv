@@ -4,3 +4,4 @@ langkah,jumlah_baris
 2. Hanya cidera LL & jenis_jaminan GL,40394
 3. Buang urutan tanggal tidak logis,40294
 4. Buang berkas tanpa tanggal selesai rawat,40282
+5. Buang berkas bertanggal setelah 30 Nov 2026,40246

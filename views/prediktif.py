@@ -4,11 +4,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from jr_common import (BIRU, BIRU_TUA, CLF, DATA, HIJAU, MERAH, NAVY, ORANYE, OUT, PAR, PRE, REG, SEL, TH, UNGU, URUT_TAHAP,
-                       WARNA_Q, WARNA_RISIKO, ATURAN, angka, filter_aktif, gaya_plot, icon, kpi, kuadran_kanwil, lokasi_teks,
+from jr_common import (BIRU, BIRU_TUA, CLF, DATA, HIJAU, MERAH, NAVY, ORANYE, OUT, PAR, PRE, REG, SEL, TH, TH_S, UNGU, URUT_TAHAP,
+                       WARNA_Q, WARNA_RISIKO, ATURAN, angka, kategori_dari_skor, filter_aktif, gaya_plot, icon, kpi, kuadran_kanwil, lokasi_teks,
                        persen, rupiah, saring, section)
+from jr_common import CFG as CFG_MODEL      # konfigurasi model (threshold); CFG di bawah adalah konfigurasi plotly
 
 CFG = {"displayModeBar": False}
+pc = lambda x: f"{x * 100:.2f}".replace(".", ",")      # probabilitas ke persen, 2 desimal, koma desimal
 w_aktif, rs_aktif, t_aktif = filter_aktif()
 o = saring(OUT, pakai_tahap=True)
 if o.empty:
@@ -171,12 +173,12 @@ def detail(r):
             gauge = go.Figure(go.Indicator(mode="gauge+number", value=r.prob_langgar * 100, number=dict(suffix="%", font=dict(size=34, color=NAVY)),
                                            title=dict(text="Probabilitas melanggar 30 hari", font=dict(size=12)),
                                            gauge=dict(axis=dict(range=[0, 100]), bar=dict(color=warna, thickness=0.3),
-                                                      steps=[dict(range=[0, TH[titik] * 60], color="#E4F5EC"), dict(range=[TH[titik] * 60, TH[titik] * 100], color="#FDF0D2"),
+                                                      steps=[dict(range=[0, TH_S[titik] * 100], color="#E4F5EC"), dict(range=[TH_S[titik] * 100, TH[titik] * 100], color="#FDF0D2"),
                                                              dict(range=[TH[titik] * 100, 100], color="#FBE0E0")],
                                                       threshold=dict(line=dict(color=NAVY, width=3), value=TH[titik] * 100))))
             gaya_plot(gauge, 220); gauge.update_layout(margin=dict(l=10, r=10, t=40, b=0))
             st.plotly_chart(gauge, width="stretch", config=CFG)
-            st.caption(f"Garis hitam = threshold model ({TH[titik]*100:.0f}%).")
+            st.caption(f"Garis hitam = batas Tinggi ({pc(TH[titik])}%). Sedang mulai {pc(TH_S[titik])}%.")
     with c2:
         m = st.columns(2)
         m[0].metric("Umur berkas", f"{int(r.umur_hk)} hari"); m[1].metric("Sisa SLA", f"{int(r.sisa_hk_sla)} hari")
@@ -217,7 +219,7 @@ with t1:
                 f'Klik judul kolom untuk mengurutkan ulang.</span></div>', unsafe_allow_html=True)
     cols = ["prioritas", "no_berkas", "prob", "kategori_risiko", "wilayah", "rs_nama", "tahap_saat_ini", "umur_hk", "sisa_hk_sla", "prediksi_durasi_hk",
             "total_pengajuan", "alasan", "tindak_lanjut", "pic", "eskalasi"]
-    v = tb.assign(prob=(tb.prob_langgar * 100).round(1))[cols].copy()
+    v = tb.assign(prob=(tb.prob_langgar * 100).round(2))[cols].copy()
     v["no_berkas"] = "\u25B8 " + v.no_berkas
     v = v.rename(columns={"prioritas": "Prioritas", "no_berkas": "No berkas", "wilayah": "Kanwil", "rs_nama": "Rumah sakit", "tahap_saat_ini": "Tahap",
                           "umur_hk": "Umur (hari)", "sisa_hk_sla": "Sisa hari SLA", "prob": "Prob. melanggar (%)", "prediksi_durasi_hk": "Prediksi durasi (hari)",
@@ -233,17 +235,18 @@ with t1:
         return [f"background-color:{LEMBUT[r_][0]};color:{LEMBUT[r_][1]};font-weight:600" for r_ in kol]
 
     gaya = (v.style.apply(kolom_prob, subset=["Prob. melanggar (%)"]).apply(kolom_risiko, subset=["Risiko"])
-            .map(lambda x_: f"color:{BIRU};font-weight:600", subset=["No berkas"]))
+            .map(lambda x_: f"color:{BIRU};font-weight:600", subset=["No berkas"])
+            .format({"Prob. melanggar (%)": "{:.2f}", "Prediksi durasi (hari)": "{:.1f}"}, na_rep="-"))
     ev = st.dataframe(gaya, hide_index=True, height=440, width="stretch", on_select="rerun", selection_mode="single-cell", key="tabel_prioritas",
                       column_config={"No berkas": st.column_config.TextColumn("No berkas", help="Klik nomor berkas untuk membuka detail dan rekomendasi"),
-                                     "Prob. melanggar (%)": st.column_config.NumberColumn(format="%.1f"),
+                                     "Prob. melanggar (%)": st.column_config.NumberColumn(format="%.2f"),
                                      "Nilai pengajuan (Rp)": st.column_config.NumberColumn(format="localized"),
                                      "Pendorong risiko": st.column_config.TextColumn(width="large"),
                                      "Tindak lanjut disarankan": st.column_config.TextColumn(width="large")})
-    st.markdown("Warna kolom Prob. melanggar dan Risiko mengikuti kategori model (batas mengikuti threshold model): " + " ".join(
+    st.markdown("Warna kolom Prob. melanggar dan Risiko mengikuti kategori model: " + "; ".join(f"Titik {t_}: Tinggi ≥ {pc(TH[t_])}%, Sedang ≥ {pc(TH_S[t_])}%, Rendah di bawahnya" for t_ in (1, 2)) + ". Batas dihitung di notebook 04 dari prediksi out-of-fold data latih. " + " ".join(
         f'<span class="jr-badge" style="background:{PENUH[k_][0]};color:{PENUH[k_][1]}">{k_}</span>' for k_ in ["Tinggi", "Sedang", "Rendah", "Belum dinilai"]), unsafe_allow_html=True)
     d1, d2 = st.columns([1, 3])
-    unduh = tb.assign(prob=(tb.prob_langgar * 100).round(1))[cols].copy()
+    unduh = tb.assign(prob=(tb.prob_langgar * 100).round(2))[cols].copy()
     unduh.columns = ["Prioritas", "No berkas", "Prob. melanggar (%)", "Risiko", "Kanwil", "Rumah sakit", "Tahap", "Umur (hari)", "Sisa hari SLA", "Prediksi durasi (hari)",
                      "Nilai pengajuan (Rp)", "Pendorong risiko", "Tindak lanjut disarankan", "PIC", "Eskalasi"]
     unduh["Status tindak lanjut"] = ""; unduh["Catatan petugas"] = ""; unduh["Tanggal data"] = PAR["tanggal_data"]
@@ -263,6 +266,7 @@ with t1:
     else:
         st.session_state["detail_terakhir"] = None
     st.caption("Alasan berasal dari SHAP model. Tindak lanjut dan PIC berasal dari aturan yang dapat diubah di data/JR_SMART_SLA_Aturan_Tindak_Lanjut.csv (asumsi kelompok, belum divalidasi di lapangan).")
+    st.caption("Prediksi durasi untuk berkas yang sudah lewat SLA dibatasi minimal sama dengan umur berkas saat ini.")
     st.markdown("**Arti prioritas:** P1 = sudah lewat SLA, atau berisiko tinggi dengan sisa SLA 5 hari atau kurang. P2 = berisiko tinggi atau sedang. P3 = ada tindak lanjut dari aturan (misalnya menunggu tagihan RS atau pembayaran). P4 = cukup dipantau.")
 
 with t2:
@@ -336,7 +340,7 @@ with t3:
         st.error("Urutan tanggal tidak logis. Tagihan harus diterima setelah pasien selesai dirawat, dan verifikasi setelah tagihan diterima.")
     else:
         p = float(CLF[titik].predict_proba(X)[:, 1][0]); dur = float(REG[titik].predict(X)[0])
-        kr = "Tinggi" if p >= TH[titik] else ("Sedang" if p >= 0.6 * TH[titik] else "Rendah")
+        kr = str(kategori_dari_skor([p], [titik], CFG_MODEL)[0])
         m1, m2, m3 = st.columns(3)
         m1.metric("Probabilitas melanggar 30 hari", persen(p * 100)); m2.metric("Perkiraan durasi total", f"{dur:.1f} hari".replace(".", ",")); m3.metric("Kategori risiko", kr)
-        st.caption(f"Threshold Titik {titik}: {TH[titik]:.2f} (dari prediksi out-of-fold data latih). Hasil ini simulasi pada data dummy.")
+        st.caption(f"Titik {titik}: Tinggi ≥ {pc(TH[titik])}%, Sedang ≥ {pc(TH_S[titik])}% (dihitung di notebook 04 dari prediksi out-of-fold data latih). Hasil ini simulasi pada data dummy.")

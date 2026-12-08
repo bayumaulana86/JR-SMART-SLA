@@ -1,5 +1,5 @@
 Titik,Model,MAE (HK),RMSE (HK),MAPE (%)
-1,Ridge (baseline),3.99,5.24,21.45
-1,Gradient Boosting,3.94,5.17,21.21
-2,Ridge (baseline),3.89,5.13,20.65
-2,Gradient Boosting,3.83,5.06,20.42
+1,Ridge (baseline),3.95,5.48,20.55
+1,Gradient Boosting,3.95,5.52,20.44
+2,Ridge (baseline),3.78,5.28,19.51
+2,Gradient Boosting,3.76,5.3,19.28

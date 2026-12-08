@@ -1,5 +1,6 @@
 langkah,jumlah_baris
-0. Data mentah,15918
-1. Buang duplikat (baris persis & no_berkas),15683
-2. Hanya cidera LL & jenis_jaminan GL,13486
-3. Buang urutan tanggal tidak logis,13453
+0. Data mentah,47755
+1. Buang duplikat (baris persis & no_berkas),47049
+2. Hanya cidera LL & jenis_jaminan GL,40394
+3. Buang urutan tanggal tidak logis,40294
+4. Buang berkas tanpa tanggal selesai rawat,40282

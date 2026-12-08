@@ -275,16 +275,18 @@ with t2:
     c1.caption(f"Tanpa model: PR-AUC sama dengan proporsi kelas positif (sekitar {prev:.3f}) dan ROC-AUC 0,5. Logistic Regression adalah baseline.")
     c2.markdown("**Regresi: berapa hari total prosesnya?**")
     c2.dataframe(rg, hide_index=True, width="stretch")
-    c2.caption("Tanpa model (menebak median) MAE sekitar 5,6 hari. Ridge adalah baseline.")
+    med_mae = float((SEL.durasi_total_hk - SEL.durasi_total_hk.median()).abs().mean())
+    c2.caption(f"Tanpa model (menebak median) MAE sekitar {med_mae:.1f} hari".replace(".", ",") + ". Ridge adalah baseline.")
     gb = kl[(kl.Model == "Gradient Boosting") & (kl.Titik == 2)].iloc[0]
     st.markdown(f'<div class="jr-insight"><b>Insight validasi.</b> Pada Titik 2, Gradient Boosting menangkap sekitar {gb.Recall*100:.0f}% berkas yang benar-benar melanggar (recall). '
                 f'Dari 100 berkas yang ditandai berisiko, sekitar {gb.Precision*100:.0f} benar-benar melanggar, sisanya perlu dipandang sebagai kemungkinan false alarm. '
                 f'PR-AUC {gb["PR-AUC"]:.3f} jauh di atas tanpa model ({prev:.3f}), tetapi hanya sedikit di atas Logistic Regression. '
+                f'Skor setinggi ini muncul karena lama penagihan RS sudah diketahui saat prediksi dan pola itu ditanam di generator, jadi tidak boleh dibaca sebagai kinerja operasional. '
                 f'Threshold dipilih dari prediksi out-of-fold data latih agar recall diutamakan (F2). Semua angka berasal dari data sintetis.</div>', unsafe_allow_html=True)
     imp = pd.read_csv(DATA / f"{PRE}Pentingnya_Fitur.csv", index_col=0).iloc[:, 0]
     LBL = {"durasi_A": "Lama penagihan RS", "log_total_pengajuan": "Nominal tagihan", "durasi_B": "Lama verifikasi JRCare", "penerimaan_bulan": "Bulan penerimaan",
            "log_total_absah": "Nominal disahkan", "selisih_rasio": "Selisih diajukan-disahkan", "jumlah_tindak_lanjut": "Berkas dikembalikan", "bayar_wilayah": "Kanwil",
-           "status_jaminan_ganda": "Jaminan ganda", "kode_petugas": "Kode petugas (pengecoh)", "penerimaan_hari": "Hari penerimaan", "rs_jenis": "Jenis RS"}
+           "status_jaminan_ganda": "Jaminan ganda", "kode_petugas": "Kode petugas (pengecoh)", "penerimaan_hari": "Hari penerimaan", "rs_jenis": "Jenis RS", "lama_rawat": "Lama rawat"}
     imp.index = [LBL.get(i, i) for i in imp.index]
     imp = imp.sort_values(ascending=False).head(10)
     fig = go.Figure(go.Bar(y=imp.index, x=imp.values, orientation="h", marker_color=BIRU, text=[f"{x:.2f}" for x in imp.values], textposition="outside", cliponaxis=False))
@@ -296,9 +298,10 @@ with t2:
 - **Data sepenuhnya sintetis.** Metrik hanya menunjukkan seberapa baik model menemukan pola yang kami tanam di generator, bukan kinerja pada data operasional.
 - **Parameter SLA adalah asumsi kelompok** (penagihan RS 14 hari, verifikasi 2 hari, persetujuan sampai bayar 14 hari, total 30 hari).
 - **Sebagian waktu berada di luar kendali Jasa Raharja**, yaitu penagihan oleh RS.
-- **Berkas yang belum ditagih RS tidak diberi skor.** Berkas ini dipantau lewat umur dan aturan tindak lanjut.
-- **Bias berkas belum selesai (right-censoring).** Model dilatih dari berkas yang sudah dibayar. Berkas lambat cenderung belum selesai, sehingga pola keterlambatan bisa terbaca lebih ringan, terutama pada bulan penerimaan terakhir.
-- **Selisih tipis antar model.** Gradient Boosting hanya sedikit unggul dari Logistic Regression.
+- **Berkas yang belum ditagih RS tidak diberi skor.** Jumlahnya lebih dari separuh berkas outstanding. Berkas ini dipantau lewat umur dan aturan tindak lanjut; model untuk tahap ini menjadi pengembangan lanjutan.
+- **Bias berkas belum selesai (right-censoring).** Model dilatih dari berkas yang sudah dibayar. Berkas yang sangat macet belum selesai sampai tanggal data sehingga tidak punya label dan tidak pernah dilihat model. Pola keterlambatan bisa terbaca lebih ringan, terutama pada bulan penerimaan terakhir.
+- **Selisih tipis antar model.** Gradient Boosting hanya sedikit unggul dari Logistic Regression, karena sinyal yang ditanam di data sintetis sebagian besar linear.
+- **Satu fitur mendominasi.** Lama penagihan RS (`durasi_A`) jauh di atas fitur lain, sehingga skor tinggi di dashboard ini mencerminkan generator, bukan kondisi lapangan.
 - **Aturan tindak lanjut bukan hasil pelatihan.** Dibuat kelompok dari proses kerja dan belum divalidasi di lapangan.
 - **Skor adalah indikasi untuk prioritas pemantauan, bukan keputusan otomatis.**
 - Kanwil dengan berkas sedikit menghasilkan persentase yang mudah berubah, jadi posisi pada matriks kuadran perlu dibaca hati-hati.

@@ -40,6 +40,14 @@ Catatan: `scikit-learn` harus 1.6.1 karena model dilatih di Colab dengan versi i
 - Satu pipeline (preprocessing + model), stratified split 80/20, seed 20261208, cross-validation dan tuning, threshold dari prediksi out-of-fold.
 - Tindak lanjut disarankan berasal dari aturan yang dapat diubah di `data/JR_SMART_SLA_Aturan_Tindak_Lanjut.csv` dan `data/aturan_parameter.json` (asumsi kelompok, belum divalidasi).
 
+## Ringkasan data dan hasil (data sintetis)
+
+- Dataset dummy: 47.049 baris, seed tetap, 31 kolom; sinyal yang ditanam dan data kotor didokumentasikan di notebook 01. Setelah cleaning tersisa 40.282 berkas (33.305 selesai dibayar, 6.977 outstanding).
+- Kelas positif `langgar_sla`: 14,5% dari berkas selesai (rentang tugas 5-15%).
+- Klasifikasi pada data uji (PR-AUC, tanpa model 0,145): Titik 1 Gradient Boosting 0,803 vs Logistic Regression 0,802; Titik 2 0,816 vs 0,811.
+- Regresi `durasi_total_hk` (MAE, tebak median 7,2 HK): Titik 1 3,95 HK; Titik 2 3,76 HK (Gradient Boosting).
+- Angka ini hanya menunjukkan model menemukan pola yang ditanam generator, terutama lama penagihan RS, dan bukan kinerja operasional.
+
 ## Keterbatasan
 
-Data sintetis; parameter SLA adalah asumsi kelompok; berkas yang belum ditagih RS tidak diberi skor; ada bias berkas belum selesai (right-censoring); selisih Gradient Boosting dan baseline kecil; skor adalah alat bantu prioritas, bukan keputusan otomatis.
+Data sintetis; parameter SLA adalah asumsi kelompok; berkas yang belum ditagih RS tidak diberi skor (lebih dari separuh berkas outstanding); ada bias berkas belum selesai (right-censoring), berkas yang sangat macet tidak pernah punya label; selisih Gradient Boosting dan baseline kecil; skor adalah alat bantu prioritas, bukan keputusan otomatis.

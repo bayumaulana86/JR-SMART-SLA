@@ -1,0 +1,10 @@
+kode,tahap,pendorong,tindak_lanjut,pic
+R1,Menunggu tagihan RS,RS pemerintah di kabupaten atau durasi mendekati 14 HK,Koordinasikan dengan PIC RS untuk mengingatkan batas waktu penagihan. Jadwalkan kunjungan bila diperlukan.,Kanwil/Cabang
+R2,Menunggu tagihan RS,GL baru terbit mendekati tanggal pasien pulang,Pastikan RS menerima GL dan melengkapi persyaratan pengajuan santunan korban.,Kanwil/Cabang
+R3,Verifikasi JRCare,Tingkat keparahan berat,Prioritaskan konsultasi medis dan percepat proses verifikasi berkas.,Tim Verifikasi JRCare
+R4,Verifikasi JRCare,Berkas sering dikembalikan atau terdapat selisih nilai pengajuan dan hasil verifikasi,Klarifikasi ketidaksesuaian kepada RS dan sampaikan perbaikan yang diperlukan.,Tim Verifikasi JRCare
+R5,Persetujuan setelah verifikasi,Nominal besar,Eskalasikan kepada pejabat berwenang sesuai jenjang persetujuan.,Pejabat JR Berwenang
+R6,Persetujuan setelah verifikasi,Menunggu konfirmasi RS,Hubungi PIC RS untuk segera mengonfirmasi hasil verifikasi.,Kanwil/Cabang
+R7,Invoice atau menunggu pembayaran Keuangan,Berkas sudah lama menunggu,Koordinasikan dengan Divisi Keuangan untuk memastikan status dan jadwal pembayaran.,Divisi Keuangan
+R8,Semua tahap (tambahan),Sudah melewati 30 HK,"Eskalasikan kepada atasan, identifikasi penyebab, dan tetapkan langkah korektif.",Kasubbag
+R0,Semua tahap,Tidak ada pendorong khusus,Pantau berkala. Belum perlu tindakan khusus.,-

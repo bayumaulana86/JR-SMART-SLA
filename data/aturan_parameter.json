@@ -1,0 +1,10 @@
+{
+  "tanggal_data": "2026-11-30",
+  "sla_total_hk": 30,
+  "menunggu_tagihan_rs_hk": 10,
+  "menunggu_keuangan_hk": 5,
+  "nominal_besar_rp": 15000000,
+  "tindak_lanjut_min": 2,
+  "selisih_rasio_min": 0.25,
+  "catatan": "Seluruh angka adalah asumsi kelompok untuk dataset dummy."
+}

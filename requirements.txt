@@ -1,3 +1,8 @@
-streamlit==1.61.1
-pandas>=2.2,<3.0
-plotly>=6.0,<7.0
+# Python 3.13 (3.14 belum punya wheel untuk beberapa paket)
+# scikit-learn WAJIB 1.6.1: model .joblib dilatih di Colab dengan versi ini
+scikit-learn==1.6.1
+numpy==2.2.6
+pandas==2.2.3
+joblib==1.6.0
+streamlit==1.68.0
+plotly==7.2.0

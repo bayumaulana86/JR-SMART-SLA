@@ -118,8 +118,8 @@ with col_kanan:
         kt = o.tahap_saat_ini.value_counts().reindex([t for t in URUT_TAHAP]).dropna().sort_values(ascending=False)
         fig = go.Figure(go.Pie(labels=kt.index, values=kt.values, hole=0.62, sort=False, direction="clockwise",
                                marker=dict(colors=[TAHAP_WARNA[t] for t in kt.index], line=dict(color="white", width=2)),
-                               textinfo="value", textfont=dict(size=12, color="white"),
-                               hovertemplate="%{label}<br><b>%{value}</b> berkas (%{percent})<extra></extra>"))
+                               text=[angka(v_) if v_ / kt.sum() >= 0.07 else "" for v_ in kt.values], textinfo="text", textfont=dict(size=12, color="white"),
+                               customdata=list(kt.index), hovertemplate="%{customdata}<br><b>%{value}</b> berkas (%{percent})<extra></extra>"))
         fig.add_annotation(text=f"<b>{angka(len(o))}</b><br><span style='font-size:11px;color:#6B7794'>berkas</span>", showarrow=False, font=dict(size=26, color=NAVY))
         gaya_plot(fig, 225, legend=True)
         fig.update_layout(legend=dict(orientation="v", x=1.0, y=0.5, font=dict(size=10.5)), margin=dict(l=0, r=0, t=4, b=0))
@@ -189,7 +189,7 @@ with a:
                     hovertemplate="%{y}: P90 <b>%{x:.0f} hari</b><extra></extra>")
         fig.add_trace(go.Scatter(y=nm, x=[t for _, _, t in seg], mode="markers", name="Target SLA", marker=dict(symbol="diamond", size=13, color=MERAH, line=dict(color="white", width=1.5)),
                                  hovertemplate="%{y}: target <b>%{x} hari</b><extra></extra>"))
-        fig.update_layout(barmode="group", yaxis=dict(autorange="reversed"))
+        fig.update_layout(barmode="group", yaxis=dict(autorange="reversed"), xaxis=dict(range=[0, max(max(p90), max(t_ for _, _, t_ in seg)) * 1.18]))
         gaya_plot(fig, 320, legend=True); fig.update_layout(legend=dict(orientation="h", y=-0.15))
         st.plotly_chart(fig, width="stretch", config=CFG)
         lebih = [(n_, m_, t_) for n_, m_, (_, _, t_) in zip(nm, p90, seg) if m_ > t_]

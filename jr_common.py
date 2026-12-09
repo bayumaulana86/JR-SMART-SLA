@@ -81,17 +81,17 @@ html, body, [class*="css"], .stApp {{ font-family: {FONT}; color:{NAVY}; }}
 [data-testid="stSidebar"] {{ background:#FFFFFF; border-right:1px solid #DDE4F0; }}
 div[data-testid="stVerticalBlockBorderWrapper"] {{ background:#fff; border-radius:16px; border:1px solid #E3E9F4;
    box-shadow:0 2px 10px rgba(30,111,217,.07); }}
-.jr-banner {{ background:linear-gradient(100deg,{BIRU_TUA} 0%,{BIRU} 55%,#3B93F2 100%); border-radius:18px; padding:20px 28px;
+.jr-banner {{ background:linear-gradient(100deg,{BIRU_TUA} 0%,{BIRU} 55%,#3B93F2 100%); border-radius:18px; padding:14px 26px;
    color:#fff; position:relative; overflow:hidden; margin-bottom:10px; }}
 .jr-banner:before {{ content:""; position:absolute; right:-60px; top:-90px; width:300px; height:300px; border-radius:50%;
    border:34px solid rgba(255,255,255,.08); }}
 .jr-banner:after {{ content:""; position:absolute; right:120px; top:-40px; width:200px; height:200px; border-radius:50%;
    border:22px solid rgba(255,255,255,.07); }}
 .jr-kicker {{ font-size:11px; letter-spacing:2px; font-weight:600; color:#BFE0FF; }}
-.jr-title {{ font-size:30px; font-weight:700; line-height:1.15; }}
+.jr-title {{ font-size:27px; font-weight:700; line-height:1.15; }}
 .jr-sub {{ font-size:14px; color:#E3F0FF; }}
 .jr-chip {{ display:inline-block; font-size:11px; font-weight:500; border:1px solid rgba(255,255,255,.55); border-radius:999px;
-   padding:3px 11px; margin:10px 6px 0 0; }}
+   padding:3px 11px; margin:7px 6px 0 0; }}
 .jr-warn {{ background:#FFF6DD; border:1px solid #F1D98A; border-radius:12px; padding:8px 14px; font-size:12.5px; color:#6B4E00; margin-bottom:12px; }}
 .jr-kpi {{ background:#fff; border-radius:16px; padding:14px 16px 12px 18px; position:relative; border:1px solid #E3E9F4;
    box-shadow:0 2px 10px rgba(30,111,217,.07); overflow:hidden; height:100%; }}
@@ -126,6 +126,7 @@ a[data-testid="stPageLink-NavLink"].jr-aktif {{ background:linear-gradient(100de
    box-shadow:0 4px 12px rgba(30,111,217,.35); font-weight:600; }}
 a[data-testid="stPageLink-NavLink"].jr-aktif * {{ color:#fff !important; }}
 .jr-foot {{ text-align:center; font-size:11.5px; color:#7C88A4; margin:26px 0 6px 0; }}
+[data-testid="stAppDeployButton"], [data-testid="stMainMenu"] {{ display:none !important; }}
 </style>
 """
 
@@ -291,8 +292,15 @@ def render_filter():
     tahap = [t for t in URUT_TAHAP if t in set(ob.tahap_saat_ini)]
     sb.selectbox("Tahap proses (berkas outstanding)", ["Semua tahap"] + tahap, key="f_t")
     sb.markdown("---")
-    sb.warning("DATA DUMMY. Seluruh data sintetis.")
     sb.caption(f"Tanggal data: {pd.Timestamp(PAR['tanggal_data']).strftime('%d %b %Y')}. Decision support, bukan keputusan otomatis.")
+    with sb.expander("Istilah singkat"):
+        st.markdown("**Outstanding**: berkas yang belum dibayar.  \n"
+                    "**Titik 1**: saat berkas diterima (tahap Verifikasi JRCare).  \n"
+                    "**Titik 2**: setelah verifikasi (persetujuan sampai pembayaran).  \n"
+                    "**Belum dinilai**: RS belum menagih, model belum bisa menilai.  \n"
+                    "**P1 sampai P4**: tingkat prioritas tindak lanjut, P1 paling mendesak.  \n"
+                    "**PIC**: petugas atau pihak yang menindaklanjuti.  \n"
+                    "**HK**: hari kerja. SLA total 30 HK.")
 
 
 def filter_aktif():

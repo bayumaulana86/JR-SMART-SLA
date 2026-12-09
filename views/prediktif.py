@@ -26,6 +26,7 @@ proyeksi = float(belum_lewat.prob_langgar.sum())
 n_jt = int(o.jatuh_tempo.sum())
 n_tl = int(o.prioritas.isin(["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut rutin"]).sum())
 n_p1 = int((o.prioritas == "P1 Segera").sum())
+n_p1_lewat = int(((o.prioritas == "P1 Segera") & o.lewat_sla).sum())
 
 section("bolt", "Prediksi risiko dan prioritas", f"{lokasi_teks()} | hasil model Gradient Boosting pada berkas outstanding (data dummy)")
 c = st.columns(5)
@@ -34,14 +35,18 @@ c[0].markdown(kpi("file", "Berkas outstanding", angka(n_all), f"{angka(len(dinil
 c[1].markdown(kpi("alert", "Risiko tinggi (prediksi)", angka(n_tinggi), f"{angka(n_tinggi_blm)} di antaranya belum lewat SLA", "merah"), unsafe_allow_html=True)
 c[2].markdown(kpi("trend", "Proyeksi berkas melanggar", angka(proyeksi), "Jumlah probabilitas berkas belum lewat SLA", "ungu"), unsafe_allow_html=True)
 c[3].markdown(kpi("clock", "Jatuh tempo 5 hari ke depan", angka(n_jt), "Sisa SLA 0 sampai 5 hari kerja", "oranye"), unsafe_allow_html=True)
-c[4].markdown(kpi("user", "Perlu tindak lanjut petugas", angka(n_tl), f"{angka(n_p1)} berprioritas P1 (segera)", "hijau"), unsafe_allow_html=True)
+c[4].markdown(kpi("user", "Perlu tindak lanjut petugas", angka(n_tl), f"{angka(n_p1)} P1: {angka(n_p1_lewat)} sudah lewat SLA, {angka(n_p1 - n_p1_lewat)} berisiko tinggi belum lewat", "hijau"), unsafe_allow_html=True)
 
 # strip komposisi: menunjukkan ke mana seluruh berkas outstanding terbagi
 kom = o.kategori_risiko.value_counts().reindex(["Tinggi", "Sedang", "Rendah", "Belum dinilai"]).fillna(0)
-seg = "".join(f'<div style="flex:{max(v, 0.0001)};background:{WARNA_RISIKO[k]};color:#fff;font-size:11.5px;font-weight:600;padding:5px 8px;white-space:nowrap;overflow:hidden;text-align:center">'
-              f'{k} {angka(v)}</div>' for k, v in kom.items())
+tot_kom = max(float(kom.sum()), 1.0)
+seg = "".join(f'<div style="flex:{max(v, 0.0001)};background:{WARNA_RISIKO[k]};color:#fff;font-size:11.5px;font-weight:600;padding:5px {8 if v/tot_kom >= 0.12 else 1}px;white-space:nowrap;overflow:hidden;text-align:center">'
+              f'{(k + " " + angka(v)) if v/tot_kom >= 0.12 else angka(v)}</div>' for k, v in kom.items())
+leg = "".join(f'<span style="display:inline-flex;align-items:center;gap:5px;margin-right:16px"><span style="width:10px;height:10px;border-radius:3px;background:{WARNA_RISIKO[k]}"></span>'
+              f'{k} {angka(v)} ({f"{v/tot_kom*100:.1f}".replace(".", ",")}%)</span>' for k, v in kom.items())
 st.markdown(f'<div style="margin-top:10px"><div class="jr-card-note" style="margin-bottom:3px">Komposisi {angka(n_all)} berkas outstanding menurut hasil model</div>'
-            f'<div style="display:flex;border-radius:10px;overflow:hidden">{seg}</div></div>', unsafe_allow_html=True)
+            f'<div style="display:flex;border-radius:10px;overflow:hidden">{seg}</div>'
+            f'<div class="jr-card-note" style="margin-top:5px">{leg}</div></div>', unsafe_allow_html=True)
 
 # insight otomatis + rekomendasi
 ins = (f"Dari {angka(len(dinilai))} berkas yang sudah dinilai, model menandai <b>{angka(n_tinggi)}</b> berisiko tinggi. "
@@ -55,12 +60,14 @@ perlu = o[o.prioritas.isin(["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut ru
 if perlu.empty:
     st.write("Tidak ada tindakan prioritas pada filter ini.")
 else:
-    top = perlu.groupby(["tindak_lanjut", "pic"]).agg(n=("no_berkas", "size"), p1=("prioritas", lambda x: (x == "P1 Segera").sum())).reset_index().sort_values(["n"], ascending=False).head(3)
+    semua_tl = perlu.groupby(["tindak_lanjut", "pic"]).agg(n=("no_berkas", "size"), p1=("prioritas", lambda x: (x == "P1 Segera").sum())).reset_index().sort_values(["n"], ascending=False)
+    top = semua_tl.head(3)
     warna = [MERAH, ORANYE, BIRU]
     cols = st.columns(3)
     for i, (col, (_, r)) in enumerate(zip(cols, top.iterrows())):
         col.markdown(f'<div class="jr-rec" style="--c:{warna[i]}"><div class="n">{angka(r.n)} berkas</div><div class="a">{r.tindak_lanjut}</div>'
                      f'<div class="p">{icon("user", 14, "#6B7794")} PIC: {r.pic} &nbsp;|&nbsp; {angka(r.p1)} berprioritas P1</div></div>', unsafe_allow_html=True)
+    st.caption(f"Menampilkan 3 dari {len(semua_tl)} jenis tindak lanjut ({angka(int(top.n.sum()))} dari {angka(len(perlu))} berkas). Daftar lengkap ada di tabel di bawah.")
 
 # ------------------------------------------------------------------ kuadran + proyeksi
 st.markdown("")
@@ -72,7 +79,8 @@ with a:
         g, mx, my = kuadran_kanwil(base)
         fig = go.Figure()
         for q, sub in g.groupby("kuadran"):
-            tampil = [(k if (q == "Prioritas utama" or r.volume >= g.volume.quantile(0.85)) else "") for k, r in sub.iterrows()]
+            label_kanwil = set(g[g.kuadran == "Prioritas utama"].volume.nlargest(5).index) | {w_aktif}
+            tampil = [(k if k in label_kanwil else "") for k, r in sub.iterrows()]
             cd = np.array([[k.title(), angka(r.volume), persen(r.prob), angka(r.tinggi), angka(r.lewat), q] for k, r in sub.iterrows()], dtype=object)
             fig.add_trace(go.Scatter(x=sub.prob, y=sub.volume, mode="markers+text", name=q, text=[t.title() for t in tampil], textposition="top center",
                                      textfont=dict(size=10), customdata=cd, cliponaxis=False,
@@ -82,7 +90,7 @@ with a:
         fig.update_layout(xaxis_title="Rata-rata probabilitas melanggar SLA (%)", yaxis_title="Jumlah berkas outstanding")
         gaya_plot(fig, 440, legend=True)
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption(f"Garis putus-putus = median antar kanwil (volume {mx:.0f} berkas; probabilitas {my:.1f}%). Kanwil dengan berkas sedikit mudah berpindah kuadran.")
+        st.caption(f"Label tampil untuk 5 kanwil terbesar di kuadran Prioritas utama; kanwil lain lewat hover atau daftar di bawah. Garis putus-putus = median antar kanwil (volume {mx:.0f} berkas; probabilitas {my:.1f}%). Kanwil dengan berkas sedikit mudah berpindah kuadran.")
         with st.expander("Daftar kanwil per kuadran"):
             cq = st.columns(4)
             for col, q in zip(cq, WARNA_Q):
@@ -195,11 +203,13 @@ def detail(r):
 
 
 with t1:
-    f1, f2, f3 = st.columns([3, 2, 2])
+    f1, f2, f3 = st.columns([4, 2, 3])
     pilih = f1.multiselect("Prioritas", ["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut rutin", "P4 Pantau"],
-                           default=["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut rutin"])
+                           default=["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut rutin"],
+                           format_func=lambda x: {"P3 Tindak lanjut rutin": "P3 Rutin"}.get(x, x))
     cari = f2.text_input("Cari no berkas atau RS")
-    urut = f3.selectbox("Urutkan daftar", ["Rekomendasi (prioritas, lalu risiko)", "Probabilitas melanggar tertinggi", "Paling lewat SLA", "Nilai pengajuan terbesar"])
+    urut = f3.selectbox("Urutkan daftar", ["Rekomendasi (prioritas, lalu risiko)", "Probabilitas melanggar tertinggi", "Paling lewat SLA", "Nilai pengajuan terbesar"],
+                       format_func=lambda x: {"Rekomendasi (prioritas, lalu risiko)": "Prioritas, lalu risiko", "Probabilitas melanggar tertinggi": "Probabilitas tertinggi"}.get(x, x))
     tb = o[o.prioritas.isin(pilih)]
     if cari:
         tb = tb[tb.no_berkas.str.contains(cari, case=False) | tb.rs_nama.str.contains(cari, case=False)]
@@ -217,13 +227,13 @@ with t1:
                 f'<span class="jr-badge" style="background:{BIRU};font-size:13px;margin:0">{angka(len(tb))} berkas</span>'
                 f'<span>{icon("pin", 16, BIRU)} Klik <b style="color:{BIRU}">nomor berkas berwarna biru</b> untuk membuka detail dan rekomendasi. '
                 f'Klik judul kolom untuk mengurutkan ulang.</span></div>', unsafe_allow_html=True)
-    cols = ["prioritas", "no_berkas", "prob", "kategori_risiko", "wilayah", "rs_nama", "tahap_saat_ini", "umur_hk", "sisa_hk_sla", "prediksi_durasi_hk",
+    cols = ["prioritas", "no_berkas", "prob", "kategori_risiko", "titik_txt", "wilayah", "rs_nama", "tahap_saat_ini", "umur_hk", "sisa_hk_sla", "prediksi_durasi_hk",
             "total_pengajuan", "alasan", "tindak_lanjut", "pic", "eskalasi"]
-    v = tb.assign(prob=(tb.prob_langgar * 100).round(2))[cols].copy()
+    v = tb.assign(prob=(tb.prob_langgar * 100).round(2), titik_txt=tb.titik.map({0: "-", 1: "1", 2: "2"}))[cols].copy()
     v["no_berkas"] = "\u25B8 " + v.no_berkas
     v = v.rename(columns={"prioritas": "Prioritas", "no_berkas": "No berkas", "wilayah": "Kanwil", "rs_nama": "Rumah sakit", "tahap_saat_ini": "Tahap",
                           "umur_hk": "Umur (hari)", "sisa_hk_sla": "Sisa hari SLA", "prob": "Prob. melanggar (%)", "prediksi_durasi_hk": "Prediksi durasi (hari)",
-                          "kategori_risiko": "Risiko", "total_pengajuan": "Nilai pengajuan (Rp)", "alasan": "Pendorong risiko",
+                          "kategori_risiko": "Risiko", "titik_txt": "Titik", "total_pengajuan": "Nilai pengajuan (Rp)", "alasan": "Pendorong risiko",
                           "tindak_lanjut": "Tindak lanjut disarankan", "pic": "PIC", "eskalasi": "Eskalasi"})
     PENUH = {"Tinggi": (MERAH, "white"), "Sedang": (ORANYE, NAVY), "Rendah": (HIJAU, "white"), "Belum dinilai": ("#AAB4C5", NAVY)}
     LEMBUT = {"Tinggi": ("#FBE0E0", "#9B1C1C"), "Sedang": ("#FDEBC8", "#7A4B00"), "Rendah": ("#DDF3E8", "#17603C"), "Belum dinilai": ("#E6EAF2", "#4A5670")}
@@ -238,16 +248,20 @@ with t1:
             .map(lambda x_: f"color:{BIRU};font-weight:600", subset=["No berkas"])
             .format({"Prob. melanggar (%)": "{:.2f}", "Prediksi durasi (hari)": "{:.1f}"}, na_rep="-"))
     ev = st.dataframe(gaya, hide_index=True, height=440, width="stretch", on_select="rerun", selection_mode="single-cell", key="tabel_prioritas",
-                      column_config={"No berkas": st.column_config.TextColumn("No berkas", help="Klik nomor berkas untuk membuka detail dan rekomendasi"),
-                                     "Prob. melanggar (%)": st.column_config.NumberColumn(format="%.2f"),
+                      column_config={"Prioritas": st.column_config.TextColumn(width=100),
+                                     "No berkas": st.column_config.TextColumn("No berkas", width=120, help="Klik nomor berkas untuk membuka detail dan rekomendasi"),
+                                     "Risiko": st.column_config.TextColumn(width=80), "Titik": st.column_config.TextColumn(width=60), "Kanwil": st.column_config.TextColumn(width=105),
+                                     "Rumah sakit": st.column_config.TextColumn(width=150), "Tahap": st.column_config.TextColumn(width=130),
+                                     "Umur (hari)": st.column_config.NumberColumn(width=85), "Sisa hari SLA": st.column_config.NumberColumn(width=95),
+                                     "Prob. melanggar (%)": st.column_config.NumberColumn(format="%.2f", width=130),
                                      "Nilai pengajuan (Rp)": st.column_config.NumberColumn(format="localized"),
                                      "Pendorong risiko": st.column_config.TextColumn(width="large"),
                                      "Tindak lanjut disarankan": st.column_config.TextColumn(width="large")})
-    st.markdown("Warna kolom Prob. melanggar dan Risiko mengikuti kategori model: " + "; ".join(f"Titik {t_}: Tinggi ≥ {pc(TH[t_])}%, Sedang ≥ {pc(TH_S[t_])}%, Rendah di bawahnya" for t_ in (1, 2)) + ". Batas dihitung di notebook 04 dari prediksi out-of-fold data latih. " + " ".join(
+    st.markdown("Warna kolom Prob. melanggar dan Risiko mengikuti kategori model: " + "; ".join(f"Titik {t_}: Tinggi ≥ {pc(TH[t_])}%, Sedang ≥ {pc(TH_S[t_])}%, Rendah di bawahnya" for t_ in (1, 2)) + ". Batas dihitung di notebook 04 dari prediksi out-of-fold data latih. Titik 1 = tahap Verifikasi JRCare, Titik 2 = tahap sesudahnya, sehingga skor yang sama bisa berbeda kategori. " + " ".join(
         f'<span class="jr-badge" style="background:{PENUH[k_][0]};color:{PENUH[k_][1]}">{k_}</span>' for k_ in ["Tinggi", "Sedang", "Rendah", "Belum dinilai"]), unsafe_allow_html=True)
     d1, d2 = st.columns([1, 3])
-    unduh = tb.assign(prob=(tb.prob_langgar * 100).round(2))[cols].copy()
-    unduh.columns = ["Prioritas", "No berkas", "Prob. melanggar (%)", "Risiko", "Kanwil", "Rumah sakit", "Tahap", "Umur (hari)", "Sisa hari SLA", "Prediksi durasi (hari)",
+    unduh = tb.assign(prob=(tb.prob_langgar * 100).round(2), titik_txt=tb.titik.map({0: "-", 1: "1", 2: "2"}))[cols].copy()
+    unduh.columns = ["Prioritas", "No berkas", "Prob. melanggar (%)", "Risiko", "Titik", "Kanwil", "Rumah sakit", "Tahap", "Umur (hari)", "Sisa hari SLA", "Prediksi durasi (hari)",
                      "Nilai pengajuan (Rp)", "Pendorong risiko", "Tindak lanjut disarankan", "PIC", "Eskalasi"]
     unduh["Status tindak lanjut"] = ""; unduh["Catatan petugas"] = ""; unduh["Tanggal data"] = PAR["tanggal_data"]
     nama_file = "JR_SMART_SLA_Daftar_Tindak_Lanjut_" + (w_aktif.replace(" ", "_").replace(".", "") if w_aktif != "Semua wilayah" else "Semua_Kanwil") + ".csv"
@@ -267,7 +281,7 @@ with t1:
         st.session_state["detail_terakhir"] = None
     st.caption("Alasan berasal dari SHAP model. Tindak lanjut dan PIC berasal dari aturan yang dapat diubah di data/JR_SMART_SLA_Aturan_Tindak_Lanjut.csv (asumsi kelompok, belum divalidasi di lapangan).")
     st.caption("Prediksi durasi untuk berkas yang sudah lewat SLA dibatasi minimal sama dengan umur berkas saat ini.")
-    st.markdown("**Arti prioritas:** P1 = sudah lewat SLA, atau berisiko tinggi dengan sisa SLA 5 hari atau kurang. P2 = berisiko tinggi atau sedang. P3 = ada tindak lanjut dari aturan (misalnya menunggu tagihan RS atau pembayaran). P4 = cukup dipantau.")
+    st.markdown("**Arti prioritas:** P1 = sudah lewat SLA (sudah pasti melanggar), atau berisiko tinggi dengan sisa SLA 5 hari atau kurang. P2 = berisiko tinggi atau sedang. P3 = ada tindak lanjut dari aturan (misalnya menunggu tagihan RS atau pembayaran). P4 = cukup dipantau.")
 
 with t2:
     kl = pd.read_csv(DATA / f"{PRE}Perbandingan_Klasifikasi.csv"); rg = pd.read_csv(DATA / f"{PRE}Perbandingan_Regresi.csv"); rg.columns = [c_.replace("(HK)", "(hari)") for c_ in rg.columns]

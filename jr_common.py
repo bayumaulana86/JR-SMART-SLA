@@ -77,40 +77,44 @@ CSS = f"""
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
 html, body, [class*="css"], .stApp {{ font-family: {FONT}; color:{NAVY}; }}
 .stApp {{ background:#EEF1F8; }}
-.block-container {{ padding-top: 4.2rem; max-width: 1500px; }}
+.block-container {{ padding: 2.6rem 1.6rem 1rem 1.6rem; max-width: 1700px; }}
+[data-testid="stVerticalBlock"] {{ gap: 0.6rem; }}
+[data-testid="stHorizontalBlock"] {{ gap: 0.7rem; }}
 [data-testid="stSidebar"] {{ background:#FFFFFF; border-right:1px solid #DDE4F0; }}
 div[data-testid="stVerticalBlockBorderWrapper"] {{ background:#fff; border-radius:16px; border:1px solid #E3E9F4;
    box-shadow:0 2px 10px rgba(30,111,217,.07); }}
-.jr-banner {{ background:linear-gradient(100deg,{BIRU_TUA} 0%,{BIRU} 55%,#3B93F2 100%); border-radius:18px; padding:14px 26px;
+div[data-testid="stVerticalBlockBorderWrapper"] > div {{ padding: 0.1rem 0.15rem; }}
+div[data-testid="stVerticalBlockBorderWrapper"] [data-testid="stMarkdownContainer"] p {{ margin-bottom: 0.2rem; }}
+.jr-banner {{ background:linear-gradient(100deg,{BIRU_TUA} 0%,{BIRU} 55%,#3B93F2 100%); border-radius:14px; padding:9px 20px; display:flex; align-items:center; gap:14px; min-height:52px;
    color:#fff; position:relative; overflow:hidden; margin-bottom:10px; }}
 .jr-banner:before {{ content:""; position:absolute; right:-60px; top:-90px; width:300px; height:300px; border-radius:50%;
    border:34px solid rgba(255,255,255,.08); }}
 .jr-banner:after {{ content:""; position:absolute; right:120px; top:-40px; width:200px; height:200px; border-radius:50%;
    border:22px solid rgba(255,255,255,.07); }}
 .jr-kicker {{ font-size:11px; letter-spacing:2px; font-weight:600; color:#BFE0FF; }}
-.jr-title {{ font-size:27px; font-weight:700; line-height:1.15; }}
-.jr-sub {{ font-size:14px; color:#E3F0FF; }}
+.jr-title {{ font-size:22px; white-space:nowrap; font-weight:700; line-height:1.15; }}
+.jr-sub {{ font-size:12.5px; color:#E3F0FF; flex:1; }}
 .jr-chip {{ display:inline-block; font-size:11px; font-weight:500; border:1px solid rgba(255,255,255,.55); border-radius:999px;
-   padding:3px 11px; margin:7px 6px 0 0; }}
-.jr-warn {{ background:#FFF6DD; border:1px solid #F1D98A; border-radius:12px; padding:8px 14px; font-size:12.5px; color:#6B4E00; margin-bottom:12px; }}
-.jr-kpi {{ background:#fff; border-radius:16px; padding:14px 16px 12px 18px; position:relative; border:1px solid #E3E9F4;
-   box-shadow:0 2px 10px rgba(30,111,217,.07); overflow:hidden; height:100%; }}
+   padding:2px 10px; margin:0 0 0 6px; white-space:nowrap; position:relative; z-index:1; }}
+.jr-warn {{ background:#FFF6DD; border:1px solid #F1D98A; border-radius:12px; padding:4px 12px; font-size:11.5px; color:#6B4E00; margin-bottom:4px; }}
+.jr-kpi {{ background:#fff; border-radius:14px; padding:9px 14px 8px 16px; position:relative; border:1px solid #E3E9F4;
+   box-shadow:0 2px 10px rgba(30,111,217,.07); overflow:hidden; min-height:92px; margin-bottom:12px; }}
 .jr-kpi:before {{ content:""; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--c); }}
-.jr-kpi .ic {{ position:absolute; right:14px; top:12px; width:38px; height:38px; border-radius:12px; background:var(--bg);
+.jr-kpi .ic {{ position:absolute; right:12px; top:10px; width:32px; height:32px; border-radius:10px; background:var(--bg);
    display:flex; align-items:center; justify-content:center; }}
-.jr-kpi .lb {{ font-size:12.5px; color:#5B6784; font-weight:500; padding-right:46px; }}
-.jr-kpi .vl {{ font-size:28px; font-weight:700; color:{NAVY}; line-height:1.25; }}
-.jr-kpi .sb {{ font-size:11.5px; color:#6B7794; }}
-.jr-sec {{ display:flex; align-items:center; gap:10px; margin:18px 0 8px 0; }}
-.jr-sec .dot {{ width:34px; height:34px; border-radius:11px; background:{BIRU_MUDA}; display:flex; align-items:center; justify-content:center; }}
-.jr-sec .t {{ font-size:17px; font-weight:600; color:{NAVY}; line-height:1.2; }}
-.jr-sec .s {{ font-size:12px; color:#6B7794; }}
-.jr-insight {{ background:{BIRU_MUDA}; border:1px solid #C9DEF8; border-radius:14px; padding:12px 16px; font-size:13.5px; color:{NAVY}; }}
-.jr-rec {{ background:#fff; border:1px solid #E3E9F4; border-left:6px solid var(--c); border-radius:14px; padding:12px 14px; height:100%;
+.jr-kpi .lb {{ font-size:12px; color:#5B6784; font-weight:500; padding-right:40px; }}
+.jr-kpi .vl {{ font-size:24px; font-weight:700; color:{NAVY}; line-height:1.2; }}
+.jr-kpi .sb {{ font-size:11px; color:#6B7794; line-height:1.3; }}
+.jr-sec {{ display:flex; align-items:center; gap:10px; margin:6px 0 8px 0; }}
+.jr-sec .dot {{ width:28px; height:28px; border-radius:9px; background:{BIRU_MUDA}; display:flex; align-items:center; justify-content:center; }}
+.jr-sec .t {{ font-size:15px; font-weight:600; color:{NAVY}; line-height:1.2; }}
+.jr-sec .s {{ font-size:11px; color:#6B7794; }}
+.jr-insight {{ background:{BIRU_MUDA}; border:1px solid #C9DEF8; border-radius:12px; padding:9px 14px; font-size:12.5px; color:{NAVY}; margin-bottom:10px; }}
+.jr-rec {{ background:#fff; border:1px solid #E3E9F4; border-left:6px solid var(--c); border-radius:12px; padding:8px 12px; margin-bottom:6px;
    box-shadow:0 2px 10px rgba(30,111,217,.06); }}
-.jr-rec .n {{ font-size:24px; font-weight:700; color:var(--c); line-height:1.1; }}
-.jr-rec .a {{ font-size:13px; color:{NAVY}; margin-top:2px; }}
-.jr-rec .p {{ font-size:11.5px; color:#6B7794; margin-top:6px; }}
+.jr-rec .n {{ font-size:19px; font-weight:700; color:var(--c); line-height:1.1; }}
+.jr-rec .a {{ font-size:12px; color:{NAVY}; margin-top:1px; }}
+.jr-rec .p {{ font-size:11px; color:#6B7794; margin-top:3px; }}
 .jr-badge {{ display:inline-block; font-size:11.5px; font-weight:600; padding:3px 10px; border-radius:999px; color:#fff; margin-right:6px; }}
 .jr-step {{ display:flex; align-items:flex-start; margin:8px 0 2px 0; }}
 .jr-step .s {{ flex:1; text-align:center; position:relative; font-size:10.5px; color:#6B7794; padding:0 2px; }}
@@ -125,7 +129,7 @@ a[data-testid="stPageLink-NavLink"]:hover {{ background:{BIRU_MUDA}; border-colo
 a[data-testid="stPageLink-NavLink"].jr-aktif {{ background:linear-gradient(100deg,{BIRU_TUA},{BIRU}); border-color:{BIRU_TUA}; color:#fff;
    box-shadow:0 4px 12px rgba(30,111,217,.35); font-weight:600; }}
 a[data-testid="stPageLink-NavLink"].jr-aktif * {{ color:#fff !important; }}
-.jr-foot {{ text-align:center; font-size:11.5px; color:#7C88A4; margin:26px 0 6px 0; }}
+.jr-foot {{ text-align:center; font-size:11.5px; color:#7C88A4; margin:10px 0 2px 0; }}
 [data-testid="stAppDeployButton"], [data-testid="stMainMenu"] {{ display:none !important; }}
 </style>
 """

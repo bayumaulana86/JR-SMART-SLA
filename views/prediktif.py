@@ -33,9 +33,9 @@ c = st.columns(5)
 n_all = len(o); n_blm = int((o.kategori_risiko == "Belum dinilai").sum())
 c[0].markdown(kpi("file", "Berkas outstanding", angka(n_all), f"{angka(len(dinilai))} dinilai model | {angka(n_blm)} belum dinilai", "biru"), unsafe_allow_html=True)
 c[1].markdown(kpi("alert", "Risiko tinggi (prediksi)", angka(n_tinggi), f"{angka(n_tinggi_blm)} di antaranya belum lewat SLA", "merah"), unsafe_allow_html=True)
-c[2].markdown(kpi("trend", "Proyeksi berkas melanggar", angka(proyeksi), "Jumlah probabilitas berkas belum lewat SLA", "ungu"), unsafe_allow_html=True)
-c[3].markdown(kpi("clock", "Jatuh tempo 5 hari ke depan", angka(n_jt), "Sisa SLA 0 sampai 5 hari kerja", "oranye"), unsafe_allow_html=True)
-c[4].markdown(kpi("user", "Perlu tindak lanjut petugas", angka(n_tl), f"{angka(n_p1)} P1: {angka(n_p1_lewat)} sudah lewat SLA, {angka(n_p1 - n_p1_lewat)} berisiko tinggi belum lewat", "hijau"), unsafe_allow_html=True)
+c[2].markdown(kpi("trend", "Proyeksi melanggar", angka(proyeksi), "Jumlah probabilitas berkas belum lewat SLA", "ungu"), unsafe_allow_html=True)
+c[3].markdown(kpi("clock", "Jatuh tempo 5 hari", angka(n_jt), "Sisa SLA 0 sampai 5 hari kerja", "oranye"), unsafe_allow_html=True)
+c[4].markdown(kpi("user", "Perlu tindak lanjut", angka(n_tl), f"{angka(n_p1)} P1: {angka(n_p1_lewat)} sudah lewat SLA, {angka(n_p1 - n_p1_lewat)} berisiko tinggi belum lewat", "hijau"), unsafe_allow_html=True)
 
 # strip komposisi: menunjukkan ke mana seluruh berkas outstanding terbagi
 kom = o.kategori_risiko.value_counts().reindex(["Tinggi", "Sedang", "Rendah", "Belum dinilai"]).fillna(0)
@@ -44,35 +44,38 @@ seg = "".join(f'<div style="flex:{max(v, 0.0001)};background:{WARNA_RISIKO[k]};c
               f'{(k + " " + angka(v)) if v/tot_kom >= 0.12 else angka(v)}</div>' for k, v in kom.items())
 leg = "".join(f'<span style="display:inline-flex;align-items:center;gap:5px;margin-right:16px"><span style="width:10px;height:10px;border-radius:3px;background:{WARNA_RISIKO[k]}"></span>'
               f'{k} {angka(v)} ({f"{v/tot_kom*100:.1f}".replace(".", ",")}%)</span>' for k, v in kom.items())
-st.markdown(f'<div style="margin-top:10px"><div class="jr-card-note" style="margin-bottom:3px">Komposisi {angka(n_all)} berkas outstanding menurut hasil model</div>'
-            f'<div style="display:flex;border-radius:10px;overflow:hidden">{seg}</div>'
-            f'<div class="jr-card-note" style="margin-top:5px">{leg}</div></div>', unsafe_allow_html=True)
+kiri, kanan = st.columns([8, 4])
+with kiri:
+    st.markdown(f'<div style="padding-top:4px"><div class="jr-card-note" style="margin-bottom:3px">Komposisi {angka(n_all)} berkas outstanding menurut hasil model</div>'
+                f'<div style="display:flex;border-radius:10px;overflow:hidden">{seg}</div>'
+                f'<div class="jr-card-note" style="margin-top:5px;display:flex;flex-wrap:wrap;row-gap:2px">{leg}</div></div>', unsafe_allow_html=True)
 
 # insight otomatis + rekomendasi
 ins = (f"Dari {angka(len(dinilai))} berkas yang sudah dinilai, model menandai <b>{angka(n_tinggi)}</b> berisiko tinggi. "
        f"Diperkirakan sekitar <b>{angka(proyeksi)}</b> berkas yang belum lewat SLA akan melanggar bila tidak ditangani, dan <b>{angka(n_jt)}</b> berkas jatuh tempo dalam 5 hari kerja. "
        f"{angka(int((o.kategori_risiko == 'Belum dinilai').sum()))} berkas belum dinilai karena RS belum menagih.")
-st.markdown(f'<div class="jr-insight" style="margin-top:10px">{ins}</div>', unsafe_allow_html=True)
+with kanan:
+    st.markdown(f'<div class="jr-insight">{ins}</div>', unsafe_allow_html=True)
 
-st.markdown("")
-st.markdown("**Rekomendasi tindak lanjut teratas**")
-perlu = o[o.prioritas.isin(["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut rutin"])]
-if perlu.empty:
-    st.write("Tidak ada tindakan prioritas pada filter ini.")
-else:
-    semua_tl = perlu.groupby(["tindak_lanjut", "pic"]).agg(n=("no_berkas", "size"), p1=("prioritas", lambda x: (x == "P1 Segera").sum())).reset_index().sort_values(["n"], ascending=False)
-    top = semua_tl.head(3)
-    warna = [MERAH, ORANYE, BIRU]
-    cols = st.columns(3)
-    for i, (col, (_, r)) in enumerate(zip(cols, top.iterrows())):
-        col.markdown(f'<div class="jr-rec" style="--c:{warna[i]}"><div class="n">{angka(r.n)} berkas</div><div class="a">{r.tindak_lanjut}</div>'
-                     f'<div class="p">{icon("user", 14, "#6B7794")} PIC: {r.pic} &nbsp;|&nbsp; {angka(r.p1)} berprioritas P1</div></div>', unsafe_allow_html=True)
-    st.caption(f"Menampilkan 3 dari {len(semua_tl)} jenis tindak lanjut ({angka(int(top.n.sum()))} dari {angka(len(perlu))} berkas). Daftar lengkap ada di tabel di bawah.")
+# rekomendasi (kiri, ditumpuk) + matriks kuadran (kanan)
+rek, kq = st.columns([4, 8])
+with rek:
+  st.markdown("**Rekomendasi tindak lanjut teratas**")
+  perlu = o[o.prioritas.isin(["P1 Segera", "P2 Pantau ketat", "P3 Tindak lanjut rutin"])]
+  if perlu.empty:
+      st.write("Tidak ada tindakan prioritas pada filter ini.")
+  else:
+      semua_tl = perlu.groupby(["tindak_lanjut", "pic"]).agg(n=("no_berkas", "size"), p1=("prioritas", lambda x: (x == "P1 Segera").sum())).reset_index().sort_values(["n"], ascending=False)
+      top = semua_tl.head(3)
+      warna = [MERAH, ORANYE, BIRU]
+      cols = [st.container()] * 3
+      for i, (col, (_, r)) in enumerate(zip(cols, top.iterrows())):
+          col.markdown(f'<div class="jr-rec" style="--c:{warna[i]}"><div class="n">{angka(r.n)} berkas</div><div class="a">{r.tindak_lanjut}</div>'
+                       f'<div class="p">{icon("user", 14, "#6B7794")} PIC: {r.pic} &nbsp;|&nbsp; {angka(r.p1)} berprioritas P1</div></div>', unsafe_allow_html=True)
+      st.caption(f"Menampilkan 3 dari {len(semua_tl)} jenis ({angka(int(top.n.sum()))} dari {angka(len(perlu))} berkas). Daftar lengkap ada di tabel.")
 
 # ------------------------------------------------------------------ kuadran + proyeksi
-st.markdown("")
-a, b = st.columns([7, 5])
-with a:
+with kq:
     with st.container(border=True):
         st.markdown("**Matriks kuadran: volume dan risiko per kanwil**")
         base = OUT if t_aktif == "Semua tahap" else OUT[OUT.tahap_saat_ini == t_aktif]
@@ -88,9 +91,9 @@ with a:
                                      hovertemplate="<b>Kanwil %{customdata[0]}</b><br><i>%{customdata[5]}</i><br>Volume: <b>%{customdata[1]}</b> berkas<br>Rata-rata probabilitas melanggar: <b>%{customdata[2]}</b><br>Risiko tinggi: %{customdata[3]} | Lewat SLA: %{customdata[4]}<extra></extra>"))
         fig.add_vline(x=my, line_dash="dash", line_color="#7C88A4"); fig.add_hline(y=mx, line_dash="dash", line_color="#7C88A4")
         fig.update_layout(xaxis_title="Rata-rata probabilitas melanggar SLA (%)", yaxis_title="Jumlah berkas outstanding")
-        gaya_plot(fig, 440, legend=True)
+        gaya_plot(fig, 360, legend=True); fig.update_layout(margin=dict(l=8, r=12, t=64, b=8), legend=dict(orientation="h", x=0, y=1.0, yanchor="bottom", font=dict(size=10.5)))
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption(f"Label tampil untuk 5 kanwil terbesar di kuadran Prioritas utama; kanwil lain lewat hover atau daftar di bawah. Garis putus-putus = median antar kanwil (volume {mx:.0f} berkas; probabilitas {my:.1f}%). Kanwil dengan berkas sedikit mudah berpindah kuadran.")
+        st.caption(f"Label: 5 kanwil terbesar di Prioritas utama (lainnya lewat hover). Garis putus-putus = median antar kanwil (volume {mx:.0f} berkas; probabilitas {my:.1f}%).")
         with st.expander("Daftar kanwil per kuadran"):
             cq = st.columns(4)
             for col, q in zip(cq, WARNA_Q):
@@ -98,7 +101,9 @@ with a:
                 col.markdown(f'<span class="jr-badge" style="background:{WARNA_Q[q]}">{q}</span> ({len(sub)})', unsafe_allow_html=True)
                 for k, r in sub.iterrows():
                     col.write(f"{k.title()}: {int(r.volume)} berkas, {persen(r.prob)}")
-with b:
+# ------------------------------------------------------------------ peringkat + pendorong
+a, b, c = st.columns(3)
+with a:
     with st.container(border=True):
         st.markdown("**Proyeksi pelanggaran SLA per tahap**")
         grp = o.groupby("tahap_saat_ini")
@@ -109,18 +114,16 @@ with b:
         fig = go.Figure()
         for kol, wr in zip(pj.columns, [MERAH, UNGU, ORANYE]):
             fig.add_bar(y=pj.index, x=pj[kol], name=kol, orientation="h", marker_color=wr, hovertemplate="%{y}<br>" + kol + ": <b>%{x:.0f}</b> berkas<extra></extra>")
-        fig.update_layout(barmode="group", yaxis=dict(autorange="reversed", tickfont=dict(size=10)), xaxis_title="Jumlah berkas")
-        gaya_plot(fig, 440, legend=True)
+        fig.update_layout(barmode="group", yaxis=dict(autorange="reversed", tickfont=dict(size=10)), xaxis_title=None)
+        gaya_plot(fig, 290, legend=True); fig.update_layout(legend=dict(orientation="h", y=-0.12, font=dict(size=10)))
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption("Tahap 'Menunggu tagihan RS' tidak diprediksi karena RS belum menagih; hanya fakta lewat SLA dan jatuh tempo.")
-
-# ------------------------------------------------------------------ peringkat + pendorong
-a, b = st.columns(2)
-with a:
+        st.caption("Tahap 'Menunggu tagihan RS' belum diprediksi karena RS belum menagih.")
+with b:
     with st.container(border=True):
         kel = "rs_nama" if w_aktif != "Semua wilayah" else "wilayah"
         nama = "rumah sakit" if kel == "rs_nama" else "kanwil"
-        ukuran = st.radio("Peringkat berdasarkan", ["Berkas risiko tinggi", "Rata-rata probabilitas melanggar"], horizontal=True)
+        ukuran = st.radio("Peringkat berdasarkan", ["Berkas risiko tinggi", "Rata-rata probabilitas melanggar"], horizontal=True, label_visibility="collapsed",
+                          format_func=lambda x: {"Rata-rata probabilitas melanggar": "Rata-rata prob."}.get(x, x))
         if ukuran == "Berkas risiko tinggi":
             sr = o[o.kategori_risiko == "Tinggi"].groupby(kel).size(); ft = lambda v: f"{v:.0f}"
         else:
@@ -129,26 +132,24 @@ with a:
         fig = go.Figure(go.Bar(y=[i.title() if kel == "wilayah" else i for i in sr.index], x=sr.values, orientation="h", marker_color=MERAH,
                                text=[ft(v) for v in sr.values], textposition="outside", cliponaxis=False,
                                hovertemplate="%{y}: <b>%{x:.1f}</b><extra></extra>"))
-        fig.update_layout(title=dict(text=f"Top 10 {nama}: {ukuran.lower()}", font=dict(size=13)), yaxis=dict(autorange="reversed", tickfont=dict(size=10)))
-        gaya_plot(fig, 360)
+        fig.update_layout(title=dict(text=f"Top 10 {nama}", font=dict(size=13)), yaxis=dict(autorange="reversed", tickfont=dict(size=10)))
+        gaya_plot(fig, 270)
         st.plotly_chart(fig, width="stretch", config=CFG)
-with b:
+with c:
     with st.container(border=True):
-        st.markdown("**Pendorong risiko pada berkas berisiko tinggi**")
+        st.markdown(f"**Pendorong risiko ({angka(n_tinggi)} berkas berisiko tinggi)**")
         al = o[o.kategori_risiko == "Tinggi"].alasan.dropna().str.split("; ").explode().str.replace(r"\s*\(.*\)|:.*", "", regex=True).str.strip()
         pd_ = al.value_counts()
         if len(pd_) > 6:
             pd_ = pd.concat([pd_.head(6), pd.Series({"Lainnya": pd_.iloc[6:].sum()})])
-        palet_d = [BIRU, "#12A8A0", UNGU, ORANYE, "#D6408A", "#5BA3F5", "#AAB4C5"]
-        fig = go.Figure(go.Pie(labels=pd_.index, values=pd_.values, hole=0.6, sort=False, direction="clockwise",
-                               marker=dict(colors=palet_d[:len(pd_)], line=dict(color="white", width=2)),
-                               textinfo="percent", textfont=dict(size=12, color="white"),
-                               hovertemplate="%{label}<br>Muncul pada <b>%{value}</b> berkas (%{percent})<extra></extra>"))
-        fig.add_annotation(text=f"<b>{angka(n_tinggi)}</b><br><span style='font-size:11px;color:#6B7794'>berkas<br>berisiko tinggi</span>", showarrow=False, font=dict(size=24, color=NAVY))
-        gaya_plot(fig, 340, legend=True)
-        fig.update_layout(legend=dict(orientation="v", x=1.0, y=0.5, font=dict(size=11)), margin=dict(l=0, r=0, t=4, b=0))
+        pers = pd_ / pd_.sum() * 100
+        fig = go.Figure(go.Bar(y=list(pd_.index), x=pers.values, orientation="h", marker_color=BIRU, text=[persen(v, 1) for v in pers.values], textposition="outside",
+                               cliponaxis=False, customdata=pd_.values, hovertemplate="%{y}<br>Muncul pada <b>%{customdata}</b> berkas (%{x:.1f}%)<extra></extra>"))
+        fig.update_layout(yaxis=dict(autorange="reversed", tickfont=dict(size=10)), xaxis=dict(range=[0, pers.max() * 1.25], showticklabels=False))
+        gaya_plot(fig, 270)
+        fig.update_layout(margin=dict(l=0, r=30, t=4, b=0))
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption("Dihitung dari tiga pendorong teratas (SHAP) tiap berkas berisiko tinggi. Persentase = porsi kemunculan tiap faktor. Menunjukkan faktor yang paling sering muncul, bukan sebab pasti.")
+        st.caption("Dari tiga pendorong teratas (SHAP) tiap berkas berisiko tinggi; menunjukkan faktor yang paling sering muncul, bukan sebab pasti.")
 
 # ------------------------------------------------------------------ tab
 t1, t2, t3 = st.tabs(["Daftar berkas untuk tindak lanjut", "Performa model dan keterbatasan", "Simulasi satu berkas"])

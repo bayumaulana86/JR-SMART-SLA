@@ -18,13 +18,11 @@ st.markdown(CSS, unsafe_allow_html=True)
 st.markdown(
     """
 <div class="jr-banner">
-  <div class="jr-kicker">PREDICTIVE CLAIM MONITORING</div>
   <div class="jr-title">JR SMART SLA</div>
   <div class="jr-sub">Predictive Monitoring of Claim Settlement Delays</div>
   <span class="jr-chip">MACHINE LEARNING</span><span class="jr-chip">SLA 30 HARI KERJA</span><span class="jr-chip">SYNTHETIC DATA</span>
 </div>
-<div class="jr-warn"><b>CATATAN AKADEMIK</b> &nbsp;Seluruh data pada dashboard ini adalah data dummy (sintetis). Skor risiko membantu menentukan
-prioritas pemantauan, bukan keputusan otomatis, dan tidak mewakili kinerja operasional yang sebenarnya.</div>
+<div class="jr-warn"><b>CATATAN AKADEMIK</b> &nbsp;Data dummy (sintetis). Skor risiko membantu menentukan prioritas pemantauan, bukan keputusan otomatis.</div>
 """,
     unsafe_allow_html=True,
 )

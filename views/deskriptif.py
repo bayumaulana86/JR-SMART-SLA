@@ -43,10 +43,9 @@ if n_out:
                f"{angka(lewat)} berkas sudah lewat SLA. ")
     if rs_aktif == "Semua rumah sakit":
         kalimat += f"RS dengan berkas terbanyak: <b>{rs_top.index[0]}</b> ({angka(rs_top.iloc[0])} berkas)."
-    st.markdown(f'<div class="jr-insight" style="margin-top:10px">{kalimat}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="jr-insight">{kalimat}</div>', unsafe_allow_html=True)
 
 # ------------------------------------------------------------------ peta + aging
-st.markdown("")
 col_peta, col_kanan = st.columns([7, 5])
 
 CFG_PETA = {"scrollZoom": True, "displaylogo": False, "modeBarButtonsToRemove": ["select2d", "lasso2d", "toImage"]}
@@ -54,7 +53,7 @@ CFG_PETA = {"scrollZoom": True, "displaylogo": False, "modeBarButtonsToRemove": 
 with col_peta:
     with st.container(border=True):
         st.markdown("**Peta sebaran berkas outstanding per kanwil**")
-        k1, k2 = st.columns([5, 3])
+        k1, k2 = st.columns([7, 4])
         mode = k1.radio("Warna titik", ["Kuadran", "% risiko tinggi", "Rata-rata umur"], horizontal=True, label_visibility="collapsed")
         latar = k2.radio("Latar peta", ["Peta jalan", "Skematis"], horizontal=True, label_visibility="collapsed",
                          help="Peta jalan memuat peta dari internet. Pilih Skematis bila jaringan membatasi akses.")
@@ -106,11 +105,11 @@ with col_peta:
             fig.update_xaxes(range=[94, 142], showgrid=False, zeroline=False, showticklabels=False, scaleanchor="y", scaleratio=1, constrain="domain")
             fig.update_yaxes(range=[-11.5, 6.5], showgrid=False, zeroline=False, showticklabels=False)
             fig.update_layout(dragmode="pan")
-        gaya_plot(fig, 470); fig.update_layout(margin=dict(l=0, r=0, t=4, b=0))
+        gaya_plot(fig, 400); fig.update_layout(margin=dict(l=0, r=0, t=4, b=0))
         st.plotly_chart(fig, width="stretch", config=CFG_PETA)
         if mode == "Kuadran":
             st.markdown(" ".join(f'<span class="jr-badge" style="background:{c_}">{q}</span>' for q, c_ in WARNA_Q.items()), unsafe_allow_html=True)
-        st.caption("Scroll untuk zoom, seret untuk menggeser, arahkan kursor ke titik untuk rincian. Ukuran titik = jumlah berkas outstanding; kanwil terpilih diberi cincin.")
+        st.caption("Scroll = zoom, seret = geser. Ukuran titik = jumlah berkas outstanding; kanwil terpilih diberi cincin.")
 
 with col_kanan:
     with st.container(border=True):
@@ -121,13 +120,13 @@ with col_kanan:
                                text=[angka(v_) if v_ / kt.sum() >= 0.07 else "" for v_ in kt.values], textinfo="text", textfont=dict(size=12, color="white"),
                                customdata=list(kt.index), hovertemplate="%{customdata}<br><b>%{value}</b> berkas (%{percent})<extra></extra>"))
         fig.add_annotation(text=f"<b>{angka(len(o))}</b><br><span style='font-size:11px;color:#6B7794'>berkas</span>", showarrow=False, font=dict(size=26, color=NAVY))
-        gaya_plot(fig, 225, legend=True)
+        gaya_plot(fig, 185, legend=True)
         fig.update_layout(legend=dict(orientation="v", x=1.0, y=0.5, font=dict(size=10.5)), margin=dict(l=0, r=0, t=4, b=0))
         st.plotly_chart(fig, width="stretch", config=CFG)
         if len(kt):
-            st.caption(f"{kt.index[0]} memegang {persen(kt.iloc[0] / kt.sum() * 100, 0)} dari seluruh berkas outstanding.")
+            st.caption(f"{kt.index[0]} memegang {persen(kt.iloc[0] / kt.sum() * 100, 0)} dari berkas outstanding.")
     with st.container(border=True):
-        st.markdown("**Umur berkas outstanding (hari kerja sejak rawat akhir)**")
+        st.markdown("**Umur berkas outstanding (HK sejak rawat akhir)**")
         bins = pd.cut(o.umur_hk, [-1, 10, 20, 30, 10_000], labels=["0-10 hari", "11-20 hari", "21-30 hari", "Lewat 30 hari"])
         ag = pd.crosstab(bins, o.tahap_saat_ini).reindex(columns=[t for t in URUT_TAHAP if t in set(o.tahap_saat_ini)], fill_value=0)
         fig = go.Figure()
@@ -138,17 +137,17 @@ with col_kanan:
         fig.update_layout(barmode="stack", yaxis=dict(autorange="reversed"))
         for k, v in tot_b.items():
             fig.add_annotation(y=str(k), x=v, text=f" <b>{angka(v)}</b>", showarrow=False, xanchor="left", font=dict(size=12))
-        gaya_plot(fig, 230, legend=False); fig.update_layout(margin=dict(l=0, r=30, t=4, b=0))
+        gaya_plot(fig, 175, legend=False); fig.update_layout(margin=dict(l=0, r=30, t=4, b=0))
         st.plotly_chart(fig, width="stretch", config=CFG)
         lewat_pct = tot_b.get("Lewat 30 hari", 0) / max(tot_b.sum(), 1) * 100
-        st.caption(f"{angka(tot_b.get('21-30 hari', 0))} berkas berumur 21-30 hari akan melewati SLA bila tidak bergerak. Berkas lewat SLA: {persen(lewat_pct)}. Warna sama dengan diagram tahap di atas.")
+        st.caption(f"{angka(tot_b.get('21-30 hari', 0))} berkas berumur 21-30 hari akan melewati SLA bila tidak bergerak. Lewat SLA: {persen(lewat_pct)}.")
 
-# ------------------------------------------------------------------ tren bulanan
-section("trend", "Tren bulanan", "Beban GL yang terbit dan ketepatan penyelesaian")
-a, b = st.columns(2)
+# ------------------------------------------------------------------ tren + bottleneck
+section("trend", "Tren bulanan dan bottleneck", "Beban GL, ketepatan SLA, dan waktu per segmen proses")
+a, b, c = st.columns(3)
 with a:
     with st.container(border=True):
-        st.markdown("**GL terbit per bulan, menurut status berkas saat ini**")
+        st.markdown("**GL terbit per bulan**")
         m1 = s.groupby("bln_gl").size(); m2 = o.groupby("bln_gl").size()
         bl = sorted(set(m1.index) | set(m2.index))
         fig = go.Figure()
@@ -157,28 +156,26 @@ with a:
         fig.add_bar(x=[x.strftime("%b %y") for x in bl], y=[m2.get(x, 0) for x in bl], name="Masih outstanding", marker_color=ORANYE,
                     hovertemplate="%{x}: <b>%{y}</b> berkas outstanding<extra></extra>")
         fig.update_layout(barmode="stack", yaxis_title="Jumlah GL")
-        gaya_plot(fig, 320, legend=True)
+        gaya_plot(fig, 245, legend=True)
+        fig.update_layout(legend=dict(orientation="h", x=0, y=1.0, yanchor="bottom", font=dict(size=10.5)), margin=dict(l=8, r=12, t=34, b=8))
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption("Bulan terbaru didominasi berkas outstanding karena belum sempat selesai, bukan berarti kinerja memburuk.")
+        st.caption("Bulan terbaru didominasi outstanding karena belum sempat selesai.")
 with b:
     with st.container(border=True):
-        st.markdown("**Ketepatan SLA berkas yang dibayar tiap bulan**")
+        st.markdown("**Ketepatan SLA per bulan bayar**")
         t = s.groupby("bln_bayar").agg(n=("no_berkas", "size"), tepat=("tepat_sla", "mean"))
         t = t[t.n >= 5]
         fig = go.Figure(go.Scatter(x=[x.strftime("%b %y") for x in t.index], y=t.tepat * 100, mode="lines+markers", line=dict(color=HIJAU, width=3),
                                    marker=dict(size=9, line=dict(color="white", width=2)), customdata=t.n,
                                    hovertemplate="%{x}: <b>%{y:.1f}%</b> tepat SLA<br>dari %{customdata} berkas dibayar<extra></extra>"))
         fig.update_layout(yaxis=dict(title="% tepat SLA 30 hari", range=[max(0, (t.tepat.min() * 100 - 8) if len(t) else 0), 100]))
-        gaya_plot(fig, 320)
+        gaya_plot(fig, 235)
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption("Dihitung dari bulan pembayaran, jadi tidak terpengaruh berkas yang belum selesai.")
+        st.caption("Dihitung dari bulan pembayaran.")
 
-# ------------------------------------------------------------------ segmen + rupiah
-section("clock", "Di mana waktu terpakai dan berapa dana tertahan", "Bottleneck per segmen proses dan nilai per tahap")
-a, b = st.columns(2)
-with a:
+with c:
     with st.container(border=True):
-        st.markdown("**Durasi per segmen proses (berkas selesai)**")
+        st.markdown("**Durasi per segmen (berkas selesai)**")
         seg = [("Penagihan RS", "seg_A", 14), ("Verifikasi JRCare", "seg_B", 2), ("Persetujuan sampai bayar", "seg_C", 14)]
         med = [s[k].median() for _, k, _ in seg]; p90 = [s[k].quantile(0.9) for _, k, _ in seg]
         nm = [x for x, _, _ in seg]
@@ -190,28 +187,33 @@ with a:
         fig.add_trace(go.Scatter(y=nm, x=[t for _, _, t in seg], mode="markers", name="Target SLA", marker=dict(symbol="diamond", size=13, color=MERAH, line=dict(color="white", width=1.5)),
                                  hovertemplate="%{y}: target <b>%{x} hari</b><extra></extra>"))
         fig.update_layout(barmode="group", yaxis=dict(autorange="reversed"), xaxis=dict(range=[0, max(max(p90), max(t_ for _, _, t_ in seg)) * 1.18]))
-        gaya_plot(fig, 320, legend=True); fig.update_layout(legend=dict(orientation="h", y=-0.15))
+        gaya_plot(fig, 235, legend=True); fig.update_layout(legend=dict(orientation="h", y=-0.15))
         st.plotly_chart(fig, width="stretch", config=CFG)
         lebih = [(n_, m_, t_) for n_, m_, (_, _, t_) in zip(nm, p90, seg) if m_ > t_]
         st.caption("Berlian merah = target. " + (f"P90 melampaui target pada: {', '.join(x[0] for x in lebih)}." if lebih else "P90 semua segmen masih di dalam target."))
-with b:
+
+# ------------------------------------------------------------------ dana + konsentrasi
+section("hospital", "Konsentrasi masalah", "Dana tertahan, kombinasi kanwil dan tahap, serta rumah sakit penyumbang terbesar")
+a, b, c = st.columns([3, 5, 4])
+with a:
     with st.container(border=True):
-        st.markdown("**Nilai pengajuan tertahan per tahap (Rp juta)**")
+        st.markdown("**Dana tertahan per tahap (Rp juta)**")
         r = (o.groupby("tahap_saat_ini").total_pengajuan.sum() / 1e6).sort_values(ascending=False)
         fig = go.Figure(go.Bar(y=r.index, x=r.values, orientation="h", marker_color=[TAHAP_WARNA[t] for t in r.index], text=[f"{v:,.0f}".replace(",", ".") for v in r.values], textposition="outside",
                                cliponaxis=False, hovertemplate="%{y}: <b>Rp %{x:,.0f} juta</b><extra></extra>"))
-        fig.update_layout(yaxis=dict(autorange="reversed", categoryorder="array", categoryarray=list(r.index)), xaxis=dict(title="Rp juta", range=[0, r.max() * 1.18]))
-        gaya_plot(fig, 320)
+        pend = {"Menunggu tagihan RS": "Tagihan RS", "Persetujuan setelah verifikasi": "Persetujuan", "Menunggu pembayaran Keuangan": "Bayar Keuangan",
+                "Verifikasi JRCare": "Verifikasi", "Invoice/pengajuan ke Keuangan": "Invoice"}
+        fig.update_layout(yaxis=dict(autorange="reversed", categoryorder="array", categoryarray=list(r.index), tickmode="array", tickvals=list(r.index),
+                                     ticktext=[pend.get(x, x) for x in r.index], tickfont=dict(size=10.5)),
+                          xaxis=dict(range=[0, r.max() * 1.3], showticklabels=False))
+        gaya_plot(fig, 290); fig.update_layout(margin=dict(l=8, r=40, t=4, b=8))
         st.plotly_chart(fig, width="stretch", config=CFG)
         if len(r):
             st.caption(f"{r.index[0]} menahan {persen(r.iloc[0] / r.sum() * 100, 0)} dari seluruh nilai outstanding.")
 
-# ------------------------------------------------------------------ heatmap + pareto
-section("hospital", "Konsentrasi masalah", "Kombinasi kanwil dan tahap, serta rumah sakit penyumbang terbesar")
-a, b = st.columns([7, 5])
-with a:
+with b:
     with st.container(border=True):
-        st.markdown("**Heatmap berkas outstanding: kanwil x tahap (10 teratas)**")
+        st.markdown("**Heatmap kanwil x tahap (10 teratas)**")
         base = OUT if w_aktif == "Semua wilayah" else OUT[OUT.wilayah == w_aktif]
         if rs_aktif != "Semua rumah sakit": base = base[base.rs_nama == rs_aktif]
         if w_aktif == "Semua wilayah":
@@ -227,12 +229,12 @@ with a:
                                    colorscale=[[0, "#FFF4F2"], [0.35, "#F8B4A8"], [0.7, "#E5533D"], [1, "#8E1B10"]], text=tp.values, texttemplate="%{text}", showscale=False,
                                    hovertemplate="%{y}<br>%{x}: <b>%{z}</b> berkas<extra></extra>", xgap=3, ygap=3))
         fig.update_layout(yaxis=dict(autorange="reversed"))
-        gaya_plot(fig, 380)
+        gaya_plot(fig, 290)
         st.plotly_chart(fig, width="stretch", config=CFG)
-        st.caption(f"Makin gelap makin banyak berkas. Baris diurutkan menurut total {baris_judul}.")
-with b:
+        st.caption(f"Makin gelap makin banyak berkas.")
+with c:
     with st.container(border=True):
-        st.markdown("**Top 10 RS dengan outstanding terbanyak**")
+        st.markdown("**Top 10 RS outstanding terbanyak**")
         rs_tahap = pd.crosstab(o.rs_nama, o.tahap_saat_ini)
         rs_tahap = rs_tahap.reindex(columns=[t for t in URUT_TAHAP if t in rs_tahap.columns], fill_value=0)
         top = rs_tahap.loc[rs_tahap.sum(axis=1).sort_values(ascending=False).head(10).index]
@@ -245,10 +247,10 @@ with b:
         for n_, v_ in zip(nm_, tot_rs):
             fig.add_annotation(y=n_, x=v_, text=f" <b>{angka(v_)}</b>", showarrow=False, xanchor="left", font=dict(size=11))
         fig.update_layout(barmode="stack", yaxis=dict(autorange="reversed", tickfont=dict(size=10)), xaxis=dict(range=[0, tot_rs.max() * 1.15]))
-        gaya_plot(fig, 380, legend=False); fig.update_layout(margin=dict(l=0, r=10, t=4, b=0))
+        gaya_plot(fig, 290, legend=False); fig.update_layout(margin=dict(l=0, r=10, t=4, b=0))
         st.plotly_chart(fig, width="stretch", config=CFG)
         total_o = max(len(o), 1)
-        st.caption(f"{len(top)} rumah sakit teratas menyumbang {persen(tot_rs.sum() / total_o * 100, 0)} dari {angka(total_o)} berkas outstanding. "
-                   "Warna menunjukkan tahap tempat berkas tertahan (sama dengan diagram tahap di atas).")
+        st.caption(f"{len(top)} RS teratas = {persen(tot_rs.sum() / total_o * 100, 0)} dari {angka(total_o)} berkas outstanding. Warna = tahap berkas.")
+
 
 st.caption("Halaman 2 berisi prediksi risiko, daftar berkas yang perlu ditindaklanjuti, dan rekomendasi tindakan.")
